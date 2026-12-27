@@ -19,13 +19,20 @@ export function runProcess(command, args, {
     let stderr = ''
     let spawnError = null
     let timer = null
-    const child = spawn(command, args, {
-      cwd,
-      env,
-      shell: false,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-    })
+    let child
+    try {
+      child = spawn(command, args, {
+        cwd,
+        env,
+        shell: false,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+      })
+    } catch (error) {
+      // Thrown at once for an argument that cannot be passed, such as a line break through cmd.exe on Windows.
+      resolve({ code: 1, signal: null, stdout, stderr: error.message, spawnError: error })
+      return
+    }
 
     child.stdout?.on('data', (chunk) => { stdout = appendCapped(stdout, chunk) })
     child.stderr?.on('data', (chunk) => { stderr = appendCapped(stderr, chunk) })
